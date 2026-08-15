@@ -54,9 +54,12 @@ router.get("/", optionalAuth, (req, res) => {
 
     let query = `
         SELECT notes.id, title, subject, semester, description, downloads,
-               original_filename, created_at, users.name AS uploaded_by_name, uploaded_by
+               original_filename, created_at, users.name AS uploaded_by_name, uploaded_by,
+               ROUND(COALESCE(AVG(ratings.rating), 0), 1) AS avg_rating,
+               COUNT(ratings.id) AS ratings_count
         FROM notes
         JOIN users ON users.id = notes.uploaded_by
+        LEFT JOIN ratings ON ratings.note_id = notes.id
         WHERE 1=1
     `;
     const params = [];
@@ -77,7 +80,7 @@ router.get("/", optionalAuth, (req, res) => {
         params.push(`%${subject}%`);
     }
 
-    query += ` ORDER BY created_at DESC`;
+    query += ` GROUP BY notes.id ORDER BY created_at DESC`;
 
     const notes = db.prepare(query).all(...params);
 
@@ -88,9 +91,13 @@ router.get("/", optionalAuth, (req, res) => {
 // ===== GET NOTES UPLOADED BY CURRENT USER =====
 router.get("/mine", requireAuth, (req, res) => {
     const notes = db.prepare(`
-        SELECT id, title, subject, semester, description, downloads, original_filename, created_at
+        SELECT notes.id, title, subject, semester, description, downloads, original_filename, created_at,
+               ROUND(COALESCE(AVG(ratings.rating), 0), 1) AS avg_rating,
+               COUNT(ratings.id) AS ratings_count
         FROM notes
+        LEFT JOIN ratings ON ratings.note_id = notes.id
         WHERE uploaded_by = ?
+        GROUP BY notes.id
         ORDER BY created_at DESC
     `).all(req.user.id);
 

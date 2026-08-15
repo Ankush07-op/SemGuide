@@ -256,7 +256,7 @@ function initLogout(){
 
 
 /* ---------------------------------------------------------
-   8. NOTES PAGE (search, filter, list, view, download)
+   8. NOTES PAGE (search, filter, list, view, download, rate)
 --------------------------------------------------------- */
 function initNotesPage(){
     const notesSection = document.querySelector(".notes");
@@ -319,10 +319,15 @@ function initNotesPage(){
             card.classList.add("note-card");
 
             const ext = getFileExtBadge(note.original_filename);
+            const avgRating = note.avg_rating > 0 ? note.avg_rating : 'New';
+            const countText = note.ratings_count > 0 ? `(${note.ratings_count})` : '';
 
             card.innerHTML = `
                 <div class="card-header">
                     <span class="file-badge ${ext.toLowerCase()}">${ext.toUpperCase()}</span>
+                    <button class="rating-badge-btn" data-id="${note.id}" data-title="${escapeHtml(note.title)}" title="Click to view reviews or rate">
+                        ★ ${avgRating} ${countText}
+                    </button>
                     <span class="sem-badge">Sem ${note.semester}</span>
                 </div>
                 <h3>${escapeHtml(note.title)}</h3>
@@ -335,6 +340,7 @@ function initNotesPage(){
                 <div class="card-actions">
                     <button class="view-btn" data-id="${note.id}">👁️ View</button>
                     <button class="download-btn" data-id="${note.id}">⬇️ Download</button>
+                    <button class="rate-btn" data-id="${note.id}" data-title="${escapeHtml(note.title)}">⭐ Rate</button>
                 </div>
             `;
 
@@ -354,6 +360,11 @@ function initNotesPage(){
 
         if(btn.classList.contains("download-btn")){
             window.location.href = `${API_BASE}/notes/${id}/download`;
+        }
+
+        if(btn.classList.contains("rate-btn") || btn.classList.contains("rating-badge-btn")){
+            const noteTitle = btn.dataset.title || "Note Reviews";
+            openReviewModal(id, noteTitle, loadNotes);
         }
     });
 
@@ -536,10 +547,15 @@ function initProfilePage(){
                 card.classList.add("note-card");
 
                 const ext = getFileExtBadge(note.original_filename);
+                const avgRating = note.avg_rating > 0 ? note.avg_rating : 'New';
+                const countText = note.ratings_count > 0 ? `(${note.ratings_count})` : '';
 
                 card.innerHTML = `
                     <div class="card-header">
                         <span class="file-badge ${ext.toLowerCase()}">${ext.toUpperCase()}</span>
+                        <button class="rating-badge-btn" data-id="${note.id}" data-title="${escapeHtml(note.title)}" title="Click to view reviews or rate">
+                            ★ ${avgRating} ${countText}
+                        </button>
                         <span class="sem-badge">Sem ${note.semester}</span>
                     </div>
                     <h3>${escapeHtml(note.title)}</h3>
@@ -548,6 +564,7 @@ function initProfilePage(){
                     <div class="card-actions">
                         <button class="view-btn" data-id="${note.id}">👁️ View</button>
                         <button class="download-btn" data-id="${note.id}">⬇️ Download</button>
+                        <button class="rate-btn" data-id="${note.id}" data-title="${escapeHtml(note.title)}">⭐ Reviews</button>
                         <button class="delete-btn" data-id="${note.id}">🗑️ Delete</button>
                     </div>
                 `;
@@ -568,6 +585,11 @@ function initProfilePage(){
 
             if(btn.classList.contains("download-btn")){
                 window.location.href = `${API_BASE}/notes/${id}/download`;
+            }
+
+            if(btn.classList.contains("rate-btn") || btn.classList.contains("rating-badge-btn")){
+                const noteTitle = btn.dataset.title || "Note Reviews";
+                openReviewModal(id, noteTitle, loadMyNotes);
             }
 
             if(btn.classList.contains("delete-btn")){
@@ -639,7 +661,198 @@ function initContactForm(){
 
 
 /* ---------------------------------------------------------
-   12. HELPERS & UTILITIES
+   12. INTERACTIVE RATING & REVIEW MODAL
+--------------------------------------------------------- */
+async function openReviewModal(noteId, noteTitle, onCompleteCallback){
+    let modalBackdrop = document.querySelector(".review-modal-backdrop");
+    if (!modalBackdrop) {
+        modalBackdrop = document.createElement("div");
+        modalBackdrop.className = "review-modal-backdrop";
+        document.body.appendChild(modalBackdrop);
+    }
+
+    modalBackdrop.innerHTML = `
+        <div class="review-modal">
+            <div class="review-modal-header">
+                <h3>⭐ Reviews & Ratings</h3>
+                <button class="close-modal-btn">&times;</button>
+            </div>
+            <p class="modal-note-title">For: <strong>${escapeHtml(noteTitle)}</strong></p>
+
+            <div class="modal-loading"><div class="spinner"></div><p>Loading reviews...</p></div>
+
+            <div class="review-modal-body" style="display:none;">
+                <div class="overall-rating-card">
+                    <h2 class="avg-score">-</h2>
+                    <div class="overall-stars">★ ★ ★ ★ ★</div>
+                    <p class="total-reviews-text">0 reviews</p>
+                </div>
+
+                <form class="rate-form">
+                    <h4>Write Your Review</h4>
+                    <label>Select Rating:</label>
+                    <div class="star-picker">
+                        <span data-star="1">★</span>
+                        <span data-star="2">★</span>
+                        <span data-star="3">★</span>
+                        <span data-star="4">★</span>
+                        <span data-star="5">★</span>
+                    </div>
+                    <input type="hidden" class="selected-rating-val" value="0">
+                    <textarea class="review-comment-input" rows="3" placeholder="Share how helpful these study notes were... (optional)"></textarea>
+                    <button type="submit" class="submit-rating-btn" disabled>Submit Rating</button>
+                </form>
+
+                <div class="reviews-list-container">
+                    <h4>Student Feedback</h4>
+                    <div class="reviews-list"></div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    modalBackdrop.classList.add("active");
+
+    const closeBtn = modalBackdrop.querySelector(".close-modal-btn");
+    closeBtn.addEventListener("click", () => {
+        modalBackdrop.classList.remove("active");
+        if(typeof onCompleteCallback === "function") onCompleteCallback();
+    });
+
+    modalBackdrop.addEventListener("click", (e) => {
+        if(e.target === modalBackdrop){
+            modalBackdrop.classList.remove("active");
+            if(typeof onCompleteCallback === "function") onCompleteCallback();
+        }
+    });
+
+    const modalBody = modalBackdrop.querySelector(".review-modal-body");
+    const modalLoading = modalBackdrop.querySelector(".modal-loading");
+
+    let selectedRating = 0;
+
+    try {
+        const data = await apiFetch(`/notes/${noteId}/ratings`);
+        modalLoading.style.display = "none";
+        modalBody.style.display = "block";
+
+        const { stats, myRating, reviews } = data;
+
+        // Render Overall Stats
+        const avgScoreEl = modalBackdrop.querySelector(".avg-score");
+        const totalTextEl = modalBackdrop.querySelector(".total-reviews-text");
+        avgScoreEl.textContent = stats.avgRating > 0 ? stats.avgRating : "N/A";
+        totalTextEl.textContent = `${stats.totalRatings} student review${stats.totalRatings === 1 ? '' : 's'}`;
+
+        // Setup Star Picker
+        const starSpans = modalBackdrop.querySelectorAll(".star-picker span");
+        const submitBtn = modalBackdrop.querySelector(".submit-rating-btn");
+        const commentInput = modalBackdrop.querySelector(".review-comment-input");
+        const hiddenRatingVal = modalBackdrop.querySelector(".selected-rating-val");
+
+        if(myRating){
+            selectedRating = myRating.rating;
+            hiddenRatingVal.value = selectedRating;
+            if(myRating.comment) commentInput.value = myRating.comment;
+            submitBtn.textContent = "Update Rating";
+            submitBtn.disabled = false;
+            highlightStars(starSpans, selectedRating);
+        }
+
+        starSpans.forEach(starEl => {
+            starEl.addEventListener("mouseenter", () => {
+                const val = parseInt(starEl.dataset.star, 10);
+                highlightStars(starSpans, val);
+            });
+
+            starEl.addEventListener("mouseleave", () => {
+                highlightStars(starSpans, selectedRating);
+            });
+
+            starEl.addEventListener("click", () => {
+                selectedRating = parseInt(starEl.dataset.star, 10);
+                hiddenRatingVal.value = selectedRating;
+                submitBtn.disabled = false;
+                highlightStars(starSpans, selectedRating);
+            });
+        });
+
+        // Submit Rating Handler
+        const rateForm = modalBackdrop.querySelector(".rate-form");
+        rateForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if(!getToken()){
+                showToast("Please log in to rate notes", "error");
+                return;
+            }
+            if(selectedRating < 1 || selectedRating > 5){
+                showToast("Please select a star rating from 1 to 5", "error");
+                return;
+            }
+
+            setLoading(submitBtn, true, "Saving...");
+            try {
+                const res = await apiFetch(`/notes/${noteId}/rate`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        rating: selectedRating,
+                        comment: commentInput.value.trim()
+                    })
+                });
+
+                showToast(res.message || "Rating saved!");
+                setLoading(submitBtn, false, "Update Rating");
+                openReviewModal(noteId, noteTitle, onCompleteCallback); // Refresh modal content
+            } catch(err){
+                showToast(err.message, "error");
+                setLoading(submitBtn, false, "Submit Rating");
+            }
+        });
+
+        // Render Student Reviews List
+        const reviewsList = modalBackdrop.querySelector(".reviews-list");
+        reviewsList.innerHTML = "";
+
+        if(!reviews || reviews.length === 0){
+            reviewsList.innerHTML = `<p class="no-reviews">No reviews yet. Be the first student to review this note!</p>`;
+        } else {
+            reviews.forEach(rev => {
+                const item = document.createElement("div");
+                item.className = "review-item";
+                const dateStr = new Date(rev.created_at).toLocaleDateString();
+
+                item.innerHTML = `
+                    <div class="review-item-header">
+                        <span class="reviewer-name">👤 ${escapeHtml(rev.reviewer_name)}</span>
+                        <span class="review-stars">${'★'.repeat(rev.rating)}${'☆'.repeat(5 - rev.rating)}</span>
+                    </div>
+                    ${rev.comment ? `<p class="review-item-comment">${escapeHtml(rev.comment)}</p>` : ''}
+                    <span class="review-date">${dateStr}</span>
+                `;
+                reviewsList.appendChild(item);
+            });
+        }
+
+    } catch(err){
+        modalLoading.innerHTML = `<p class="no-results">Failed to load reviews: ${escapeHtml(err.message)}</p>`;
+    }
+}
+
+function highlightStars(spans, count){
+    spans.forEach(span => {
+        const val = parseInt(span.dataset.star, 10);
+        if(val <= count){
+            span.classList.add("filled");
+        } else {
+            span.classList.remove("filled");
+        }
+    });
+}
+
+
+/* ---------------------------------------------------------
+   13. HELPERS & UTILITIES
 --------------------------------------------------------- */
 function getFileExtBadge(filename){
     if(!filename) return "file";

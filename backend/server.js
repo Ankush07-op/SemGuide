@@ -8,6 +8,7 @@ const authRoutes = require("./routes/auth");
 const notesRoutes = require("./routes/notes");
 const profileRoutes = require("./routes/profile");
 const contactRoutes = require("./routes/contact");
+const ratingsRoutes = require("./routes/ratings");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -24,6 +25,7 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // ===== ROUTES =====
 app.use("/api/auth", authRoutes);
+app.use("/api/notes", ratingsRoutes);
 app.use("/api/notes", notesRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/contact", contactRoutes);
@@ -35,7 +37,7 @@ app.get("/api/health", (req, res) => {
 
 // ===== ERROR HANDLER (e.g. multer file size / type errors) =====
 app.use((err, req, res, next) => {
-    if(err){
+    if (err) {
         return res.status(400).json({ error: err.message || "Something went wrong." });
     }
     next();
@@ -47,5 +49,5 @@ app.use((req, res) => {
 });
 
 app.listen(PORT, () => {
-    console.log(`SemGuide backend running on http://localhost:${PORT}`);
+    console.log(`SemGuide server running on http://localhost:${PORT}`);
 });
