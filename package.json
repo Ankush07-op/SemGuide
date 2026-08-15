@@ -1,0 +1,13 @@
+{
+  "name": "semguide",
+  "version": "1.0.0",
+  "description": "SemGuide - Student Notes Sharing Platform",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node backend/server.js"
+  },
+  "keywords": [],
+  "author": "Ankush Pandey",
+  "license": "ISC"
+}

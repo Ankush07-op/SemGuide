@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes - SemGuide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="logo">
+                <a href="index.html">SemGuide</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="notes.html">Notes</a></li>
+                <li><a href="upload.html">Upload</a></li>
+                <li><a href="about.html">About</a></li>
+                <li><a href="contact.html">Contact</a></li>
+            </ul>
+            <div class="auth-buttons">
+                <a href="login.html" class="login-btn">Login</a>
+                <a href="register.html" class="register-btn">Register</a>
+            </div>
+        </nav>
+    </header>
+    <section class="page-header">
+        <h1>Browse Notes</h1>
+        <p>Find study material by subject, semester, or topic.</p>
+    </section>
+
+    <section class="search-section">
+
+    <h2>Find Notes Instantly</h2>
+
+    <div class="search-box">
+        <input type="text" placeholder="Search by subject, semester, topic...">
+
+        <button>Search</button>
+    </div>
+</section>
+
+<section class="filter-bar">
+    <label for="course-filter">Course:</label>
+    <select id="course-filter">
+        <option value="">All</option>
+        <option value="1">B. Tech</option>
+        <option value="2">More Courses coming soon...</option>
+    </select>
+
+    <label for="semester-filter">Semester:</label>
+    <select id="semester-filter">
+        <option value="">All</option>
+        <option value="1">Semester 1</option>
+        <option value="2">Semester 2</option>
+        <option value="3">Semester 3</option>
+        <option value="4">Semester 4</option>
+        <option value="5">Semester 5</option>
+        <option value="6">Semester 6</option>
+        <option value="7">Semester 7</option>
+        <option value="8">Semester 8</option>
+    </select>
+
+    <label for="subject-filter">Subject:</label>
+    <select id="subject-filter">
+        <option value="">All</option>
+        <option value="dsa">Data Structures</option>
+        <option value="dbms">DBMS</option>
+        <option value="os">Operating System</option>
+        <option value="cn">Computer Network</option>
+    </select>
+</section>
+
+<section class="notes">
+
+</section>
+
+<footer class="footer">
+    <p>&copy; 2026 SemGuide. All Rights Reserved.</p>
+</footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
