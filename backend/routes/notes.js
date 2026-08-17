@@ -51,18 +51,20 @@ router.post("/", requireAuth, upload.single("file"), (req, res) => {
 // Query params: ?search=keyword&semester=3&subject=dbms
 router.get("/", optionalAuth, (req, res) => {
     const { search, semester, subject } = req.query;
+    const currentUserId = req.user ? req.user.id : 0;
 
     let query = `
         SELECT notes.id, title, subject, semester, description, downloads,
                original_filename, created_at, users.name AS uploaded_by_name, uploaded_by,
                ROUND(COALESCE(AVG(ratings.rating), 0), 1) AS avg_rating,
-               COUNT(ratings.id) AS ratings_count
+               COUNT(ratings.id) AS ratings_count,
+               CASE WHEN EXISTS(SELECT 1 FROM bookmarks WHERE bookmarks.note_id = notes.id AND bookmarks.user_id = ?) THEN 1 ELSE 0 END AS is_bookmarked
         FROM notes
         JOIN users ON users.id = notes.uploaded_by
         LEFT JOIN ratings ON ratings.note_id = notes.id
         WHERE 1=1
     `;
-    const params = [];
+    const params = [currentUserId];
 
     if(search){
         query += ` AND (title LIKE ? OR subject LIKE ? OR description LIKE ?)`;

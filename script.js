@@ -256,7 +256,7 @@ function initLogout(){
 
 
 /* ---------------------------------------------------------
-   8. NOTES PAGE (search, filter, list, view, download, rate)
+   8. NOTES PAGE (search, filter, list, view, download, rate, bookmark)
 --------------------------------------------------------- */
 function initNotesPage(){
     const notesSection = document.querySelector(".notes");
@@ -321,6 +321,7 @@ function initNotesPage(){
             const ext = getFileExtBadge(note.original_filename);
             const avgRating = note.avg_rating > 0 ? note.avg_rating : 'New';
             const countText = note.ratings_count > 0 ? `(${note.ratings_count})` : '';
+            const isBookmarked = note.is_bookmarked === 1;
 
             card.innerHTML = `
                 <div class="card-header">
@@ -340,6 +341,7 @@ function initNotesPage(){
                 <div class="card-actions">
                     <button class="view-btn" data-id="${note.id}">👁️ View</button>
                     <button class="download-btn" data-id="${note.id}">⬇️ Download</button>
+                    <button class="bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" data-id="${note.id}">${isBookmarked ? '📌 Saved' : '🔖 Save'}</button>
                     <button class="rate-btn" data-id="${note.id}" data-title="${escapeHtml(note.title)}">⭐ Rate</button>
                 </div>
             `;
@@ -348,7 +350,7 @@ function initNotesPage(){
         });
     }
 
-    notesSection.addEventListener("click", (e) => {
+    notesSection.addEventListener("click", async (e) => {
         const btn = e.target.closest("button");
         if(!btn) return;
         const id = btn.dataset.id;
@@ -360,6 +362,10 @@ function initNotesPage(){
 
         if(btn.classList.contains("download-btn")){
             window.location.href = `${API_BASE}/notes/${id}/download`;
+        }
+
+        if(btn.classList.contains("bookmark-btn")){
+            toggleBookmark(id, btn);
         }
 
         if(btn.classList.contains("rate-btn") || btn.classList.contains("rating-badge-btn")){
@@ -467,7 +473,7 @@ function initUploadForm(){
 
 
 /* ---------------------------------------------------------
-   10. PROFILE PAGE
+   10. PROFILE PAGE & SAVED NOTES TAB
 --------------------------------------------------------- */
 function initProfilePage(){
     const profileHeader = document.querySelector(".profile-header");
@@ -478,8 +484,11 @@ function initProfilePage(){
         return;
     }
 
+    let activeTab = "my-notes";
+
     loadProfile();
     loadMyNotes();
+    initProfileTabs();
 
     async function loadProfile(){
         try{
@@ -508,12 +517,30 @@ function initProfilePage(){
             const statCards = document.querySelectorAll(".stat-card h2");
             if(statCards[0]) statCards[0].textContent = stats.notesUploaded;
             if(statCards[1]) statCards[1].textContent = stats.totalDownloads;
+            if(statCards[2]) statCards[2].textContent = stats.notesBookmarked ?? 0;
         } catch(err){
             if(err.message.toLowerCase().includes("token") || err.message.toLowerCase().includes("expired")){
                 clearSession();
                 window.location.href = "login.html";
             }
         }
+    }
+
+    function initProfileTabs(){
+        const tabBtns = document.querySelectorAll(".profile-tabs .tab-btn");
+        tabBtns.forEach(btn => {
+            btn.addEventListener("click", () => {
+                tabBtns.forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                activeTab = btn.dataset.tab;
+
+                if (activeTab === "my-notes") {
+                    loadMyNotes();
+                } else if (activeTab === "saved-notes") {
+                    loadSavedNotes();
+                }
+            });
+        });
     }
 
     async function loadMyNotes(){
@@ -573,7 +600,7 @@ function initProfilePage(){
             });
         }
 
-        notesSection.addEventListener("click", async (e) => {
+        notesSection.onclick = async (e) => {
             const btn = e.target.closest("button");
             if(!btn) return;
             const id = btn.dataset.id;
@@ -599,17 +626,133 @@ function initProfilePage(){
                     await apiFetch(`/notes/${id}`, { method: "DELETE" });
                     showToast("Note deleted successfully");
                     btn.closest(".note-card").remove();
+                    loadProfile();
                 } catch(err){
                     showToast(err.message, "error");
                 }
             }
-        });
+        };
+    }
+
+    async function loadSavedNotes(){
+        const notesSection = document.querySelector(".notes");
+        if(!notesSection) return;
+
+        notesSection.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading saved notes...</p></div>`;
+
+        try{
+            const data = await apiFetch("/notes/saved");
+            renderSavedNotes(data.notes);
+        } catch(err){
+            notesSection.innerHTML = `<p class="no-results">Failed to load saved notes: ${escapeHtml(err.message)}</p>`;
+        }
+
+        function renderSavedNotes(notes){
+            notesSection.innerHTML = "";
+
+            if(!notes || notes.length === 0){
+                notesSection.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📌</div>
+                        <h3>No Saved Notes Yet</h3>
+                        <p>Click "Save" on any note to add it to your pre-exam revision collection.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            notes.forEach(note => {
+                const card = document.createElement("div");
+                card.classList.add("note-card");
+
+                const ext = getFileExtBadge(note.original_filename);
+                const avgRating = note.avg_rating > 0 ? note.avg_rating : 'New';
+                const countText = note.ratings_count > 0 ? `(${note.ratings_count})` : '';
+
+                card.innerHTML = `
+                    <div class="card-header">
+                        <span class="file-badge ${ext.toLowerCase()}">${ext.toUpperCase()}</span>
+                        <button class="rating-badge-btn" data-id="${note.id}" data-title="${escapeHtml(note.title)}" title="Click to view reviews or rate">
+                            ★ ${avgRating} ${countText}
+                        </button>
+                        <span class="sem-badge">Sem ${note.semester}</span>
+                    </div>
+                    <h3>${escapeHtml(note.title)}</h3>
+                    <p class="note-subject">📖 ${escapeHtml(note.subject)}</p>
+                    ${note.description ? `<p class="note-desc">${escapeHtml(note.description)}</p>` : ''}
+                    <div class="note-meta">
+                        <span>👤 ${escapeHtml(note.uploaded_by_name)}</span>
+                        <span>📥 ${note.downloads} downloads</span>
+                    </div>
+                    <div class="card-actions">
+                        <button class="view-btn" data-id="${note.id}">👁️ View</button>
+                        <button class="download-btn" data-id="${note.id}">⬇️ Download</button>
+                        <button class="bookmark-btn bookmarked" data-id="${note.id}">📌 Saved</button>
+                        <button class="rate-btn" data-id="${note.id}" data-title="${escapeHtml(note.title)}">⭐ Rate</button>
+                    </div>
+                `;
+
+                notesSection.appendChild(card);
+            });
+        }
+
+        notesSection.onclick = async (e) => {
+            const btn = e.target.closest("button");
+            if(!btn) return;
+            const id = btn.dataset.id;
+            if(!id) return;
+
+            if(btn.classList.contains("view-btn")){
+                window.open(`${API_BASE}/notes/${id}/view`, "_blank");
+            }
+
+            if(btn.classList.contains("download-btn")){
+                window.location.href = `${API_BASE}/notes/${id}/download`;
+            }
+
+            if(btn.classList.contains("bookmark-btn")){
+                await toggleBookmark(id, btn);
+                loadSavedNotes();
+                loadProfile();
+            }
+
+            if(btn.classList.contains("rate-btn") || btn.classList.contains("rating-badge-btn")){
+                const noteTitle = btn.dataset.title || "Note Reviews";
+                openReviewModal(id, noteTitle, loadSavedNotes);
+            }
+        };
     }
 }
 
 
 /* ---------------------------------------------------------
-   11. CONTACT FORM
+   11. BOOKMARK TOGGLE HELPER
+--------------------------------------------------------- */
+async function toggleBookmark(noteId, buttonEl){
+    if(!getToken()){
+        showToast("Please log in to save notes to your profile", "error");
+        return;
+    }
+
+    try {
+        const data = await apiFetch(`/notes/${noteId}/bookmark`, { method: "POST" });
+        showToast(data.message);
+
+        if(data.bookmarked){
+            buttonEl.classList.add("bookmarked");
+            buttonEl.textContent = "📌 Saved";
+        } else {
+            buttonEl.classList.remove("bookmarked");
+            buttonEl.textContent = "🔖 Save";
+        }
+    } catch(err){
+        showToast(err.message, "error");
+    }
+}
+
+
+/* ---------------------------------------------------------
+   12. CONTACT FORM
 --------------------------------------------------------- */
 function initContactForm(){
     const form = document.querySelector("#contact-form");
@@ -661,7 +804,7 @@ function initContactForm(){
 
 
 /* ---------------------------------------------------------
-   12. INTERACTIVE RATING & REVIEW MODAL
+   13. INTERACTIVE RATING & REVIEW MODAL
 --------------------------------------------------------- */
 async function openReviewModal(noteId, noteTitle, onCompleteCallback){
     let modalBackdrop = document.querySelector(".review-modal-backdrop");
@@ -852,7 +995,7 @@ function highlightStars(spans, count){
 
 
 /* ---------------------------------------------------------
-   13. HELPERS & UTILITIES
+   14. HELPERS & UTILITIES
 --------------------------------------------------------- */
 function getFileExtBadge(filename){
     if(!filename) return "file";

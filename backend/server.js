@@ -9,6 +9,7 @@ const notesRoutes = require("./routes/notes");
 const profileRoutes = require("./routes/profile");
 const contactRoutes = require("./routes/contact");
 const ratingsRoutes = require("./routes/ratings");
+const bookmarksRoutes = require("./routes/bookmarks");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -25,6 +26,7 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // ===== ROUTES =====
 app.use("/api/auth", authRoutes);
+app.use("/api/notes", bookmarksRoutes);
 app.use("/api/notes", ratingsRoutes);
 app.use("/api/notes", notesRoutes);
 app.use("/api/profile", profileRoutes);

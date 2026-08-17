@@ -23,11 +23,18 @@ router.get("/", requireAuth, (req, res) => {
         WHERE uploaded_by = ?
     `).get(req.user.id);
 
+    const bookmarkStats = db.prepare(`
+        SELECT COUNT(*) AS notes_bookmarked
+        FROM bookmarks
+        WHERE user_id = ?
+    `).get(req.user.id);
+
     res.json({
         user,
         stats: {
             notesUploaded: stats.notes_uploaded,
-            totalDownloads: stats.total_downloads
+            totalDownloads: stats.total_downloads,
+            notesBookmarked: bookmarkStats.notes_bookmarked
         }
     });
 });

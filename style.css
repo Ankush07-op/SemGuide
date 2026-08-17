@@ -1273,3 +1273,66 @@ header {
     font-size: 0.9rem;
     padding: 20px 0;
 }
+
+/* =========================================================
+   11. BOOKMARK & PROFILE TABS STYLES
+   ========================================================= */
+.bookmark-btn {
+    background: #F1F5F9;
+    color: #475569;
+    border: 1px solid var(--border) !important;
+}
+
+.bookmark-btn:hover {
+    background: #E2E8F0;
+    color: var(--text-dark);
+}
+
+.bookmark-btn.bookmarked {
+    background: #EEF2FF;
+    color: #4F46E5;
+    border: 1px solid #C7D2FE !important;
+    font-weight: 600;
+}
+
+.bookmark-btn.bookmarked:hover {
+    background: #E0E7FF;
+    color: #3730A3;
+}
+
+.profile-tabs-container {
+    max-width: 1200px;
+    margin: 32px auto 0;
+    padding: 0 24px;
+}
+
+.profile-tabs {
+    display: flex;
+    gap: 12px;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 0;
+}
+
+.tab-btn {
+    padding: 12px 24px;
+    background: transparent;
+    border: none;
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    position: relative;
+    transition: var(--transition-fast);
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+}
+
+.tab-btn:hover {
+    color: var(--primary);
+}
+
+.tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}

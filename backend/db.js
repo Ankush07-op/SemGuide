@@ -61,4 +61,17 @@ db.exec(`
     )
 `);
 
+// ===== BOOKMARKS TABLE =====
+db.exec(`
+    CREATE TABLE IF NOT EXISTS bookmarks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        note_id INTEGER NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE,
+        UNIQUE(user_id, note_id)
+    )
+`);
+
 module.exports = db;
