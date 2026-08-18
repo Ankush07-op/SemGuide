@@ -974,7 +974,31 @@ header {
     color: var(--text-dark);
 }
 
+.filter-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* =========================================================
+   9. RESPONSIVE MEDIA QUERIES
+   ========================================================= */
+@media (max-width: 992px) {
+    .semester-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+
+    .notes {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    }
+}
+
 @media (max-width: 768px) {
+    .navbar {
+        padding: 14px 20px;
+        flex-wrap: wrap;
+    }
+
     .nav-toggle {
         display: block;
     }
@@ -983,10 +1007,10 @@ header {
         display: none;
         flex-direction: column;
         width: 100%;
-        gap: 8px;
+        gap: 10px;
         order: 3;
-        margin-top: 16px;
-        padding-top: 16px;
+        margin-top: 14px;
+        padding-top: 14px;
         border-top: 1px solid var(--border);
     }
 
@@ -994,17 +1018,166 @@ header {
         display: flex;
     }
 
-    .navbar {
-        flex-wrap: wrap;
+    .auth-buttons {
+        gap: 8px;
+    }
+
+    .auth-buttons a {
+        padding: 8px 16px;
+        font-size: 0.85rem;
+    }
+
+    .hero {
+        padding: 48px 20px;
+        min-height: auto;
     }
 
     .hero-content h1 {
-        font-size: 2.4rem;
+        font-size: 2.2rem;
+    }
+
+    .hero-content p {
+        font-size: 1.05rem;
+        margin-bottom: 24px;
+    }
+
+    .hero-buttons {
+        flex-direction: column;
+        width: 100%;
+        gap: 12px;
+    }
+
+    .hero-buttons a {
+        width: 100%;
+        text-align: center;
+    }
+
+    .search-section {
+        padding: 40px 20px;
+    }
+
+    .search-section h2 {
+        font-size: 1.6rem;
+    }
+
+    .search-box {
+        flex-direction: column;
+        width: 100%;
+        gap: 10px;
+    }
+
+    .search-box input,
+    .search-box button {
+        width: 100%;
+    }
+
+    .filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+        padding: 20px;
+    }
+
+    .filter-item {
+        flex-direction: column;
+        align-items: flex-start;
+        width: 100%;
+        gap: 6px;
+    }
+
+    .filter-item select {
+        width: 100%;
+    }
+
+    .semester-section {
+        padding: 40px 20px;
+    }
+
+    .semester-section h2 {
+        font-size: 1.8rem;
+        margin-bottom: 24px;
+    }
+
+    .semester-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 14px;
+    }
+
+    .semester-card {
+        padding: 24px 16px;
+        font-size: 1.05rem;
+    }
+
+    .notes {
+        grid-template-columns: 1fr;
+        padding: 24px 16px;
+    }
+
+    .card-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .card-actions button {
+        width: 100%;
     }
 
     .profile-header {
         flex-direction: column;
         text-align: center;
+        padding: 30px 20px;
+    }
+
+    .profile-stats {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 20px;
+    }
+
+    .profile-tabs-container {
+        padding: 0 16px;
+        margin-top: 24px;
+    }
+
+    .profile-tabs {
+        flex-direction: column;
+        gap: 8px;
+        border-bottom: none;
+    }
+
+    .tab-btn {
+        width: 100%;
+        text-align: center;
+        border-bottom: none;
+        border-radius: var(--radius-md);
+        background: var(--light);
+        padding: 12px;
+    }
+
+    .tab-btn.active {
+        background: var(--primary);
+        color: white;
+    }
+
+    .review-modal {
+        padding: 20px;
+        max-height: 85vh;
+        width: 95%;
+    }
+}
+
+@media (max-width: 480px) {
+    .card-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-content h1 {
+        font-size: 1.8rem;
+    }
+
+    .logo a {
+        font-size: 1.3rem;
     }
 }
 

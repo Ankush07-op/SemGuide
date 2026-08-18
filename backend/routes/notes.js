@@ -54,8 +54,8 @@ router.get("/", optionalAuth, (req, res) => {
     const currentUserId = req.user ? req.user.id : 0;
 
     let query = `
-        SELECT notes.id, title, subject, semester, description, downloads,
-               original_filename, created_at, users.name AS uploaded_by_name, uploaded_by,
+        SELECT notes.id, notes.title, notes.subject, notes.semester, notes.description, notes.downloads,
+               notes.original_filename, notes.created_at, users.name AS uploaded_by_name, notes.uploaded_by,
                ROUND(COALESCE(AVG(ratings.rating), 0), 1) AS avg_rating,
                COUNT(ratings.id) AS ratings_count,
                CASE WHEN EXISTS(SELECT 1 FROM bookmarks WHERE bookmarks.note_id = notes.id AND bookmarks.user_id = ?) THEN 1 ELSE 0 END AS is_bookmarked
@@ -67,18 +67,18 @@ router.get("/", optionalAuth, (req, res) => {
     const params = [currentUserId];
 
     if(search){
-        query += ` AND (title LIKE ? OR subject LIKE ? OR description LIKE ?)`;
+        query += ` AND (notes.title LIKE ? OR notes.subject LIKE ? OR notes.description LIKE ?)`;
         const term = `%${search}%`;
         params.push(term, term, term);
     }
 
     if(semester){
-        query += ` AND semester = ?`;
+        query += ` AND notes.semester = ?`;
         params.push(semester);
     }
 
     if(subject){
-        query += ` AND subject LIKE ?`;
+        query += ` AND notes.subject LIKE ?`;
         params.push(`%${subject}%`);
     }
 
